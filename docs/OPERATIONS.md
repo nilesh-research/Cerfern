@@ -81,13 +81,13 @@ Leads have no automatic expiry; review and delete stale leads periodically or ad
 
 ## Key and credential rotation
 
-| Secret               | How to rotate                                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `APP_SECRET`         | Every derived key changes: everyone is signed out, and enrolled 2FA stops working (disable 2FA for admins first, re-enrol after). Change it in Vercel and redeploy |
-| One derived key      | Set it explicitly (e.g. `IP_HASH_SALT`) to rotate just that key; explicit values always win over derived ones                                                      |
-| `CRON_SECRET`        | Change in Vercel and redeploy                                                                                                                                      |
-| Database / S3 / mail | Create new credentials, update the variables, redeploy, then revoke the old ones                                                                                   |
-| Admin passwords      | _Forgot password_ on the sign-in page (needs email), or locally: `vercel env pull .env.local` then `pnpm admin:create -- --reset` (forces a change at sign-in)     |
+| Secret               | How to rotate                                                                                                                                                                                                                                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_SECRET`         | Set the new value and put the old one in `PREVIOUS_APP_SECRETS`, then redeploy. Two-factor codes keep working and each admin's secret moves to the new key at their next sign-in. Remove the old value afterwards. Without `PREVIOUS_APP_SECRETS`, admins with 2FA must sign in with a recovery code and re-enrol |
+| One derived key      | Set it explicitly (e.g. `IP_HASH_SALT`) to rotate just that key; explicit values always win over derived ones                                                                                                                                                                                                     |
+| `CRON_SECRET`        | Change in Vercel and redeploy                                                                                                                                                                                                                                                                                     |
+| Database / S3 / mail | Create new credentials, update the variables, redeploy, then revoke the old ones                                                                                                                                                                                                                                  |
+| Admin passwords      | _Forgot password_ on the sign-in page (needs email), or locally: `vercel env pull .env.local` then `pnpm admin:create -- --reset` (forces a change at sign-in)                                                                                                                                                    |
 
 ## Monitoring
 

@@ -3,8 +3,17 @@ import { Types } from 'mongoose';
 import { generateSecret, generateURI, verify as verifyTotp } from 'otplib';
 import type { SessionUser } from '@cerfern/shared';
 import { env } from '../../config/env';
-import { decryptField, encryptField, hashIp, randomToken, sha256 } from '../../lib/crypto';
+import {
+  decryptField,
+  decryptFieldWithStatus,
+  encryptField,
+  FieldKeyMismatchError,
+  hashIp,
+  randomToken,
+  sha256,
+} from '../../lib/crypto';
 import { AppError, unauthenticated } from '../../lib/errors';
+import { logger } from '../../lib/logger';
 import { PasswordResetModel, SessionModel, UserModel, type UserDoc } from '../../models/system';
 import { baseCookie, cookieNames } from '../../middleware/security';
 import { audit } from '../audit/audit.service';
@@ -111,9 +120,24 @@ export async function login(
   return toSessionUser(u);
 }
 
+export const TOTP_KEY_CHANGED =
+  "Your authenticator codes can no longer be checked because the site's encryption key (APP_SECRET) changed after you set up two-factor authentication. Sign in with one of your recovery codes instead, then turn two-factor off and on again under Account.";
+
 async function checkSecondFactor(u: UserDoc, code: string): Promise<boolean> {
   if (/^\d{6}$/.test(code) && u.totpSecret) {
-    const r = await verifyTotp({ secret: decryptField(u.totpSecret), token: code, epochTolerance: 30 });
+    let secret: { plain: string; stale: boolean };
+    try {
+      secret = decryptFieldWithStatus(u.totpSecret);
+    } catch (err) {
+      if (err instanceof FieldKeyMismatchError) {
+        logger.error({ userId: String(u._id) }, 'TOTP secret cannot be decrypted: APP_SECRET / FIELD_ENCRYPTION_KEY changed');
+        throw new AppError('TOTP_KEY_CHANGED', TOTP_KEY_CHANGED);
+      }
+      throw err;
+    }
+    const r = await verifyTotp({ secret: secret.plain, token: code, epochTolerance: 30 });
+    // Written with a retired key (PREVIOUS_APP_SECRETS): move it to the current key; saved with the login.
+    if (r.valid && secret.stale) u.totpSecret = encryptField(secret.plain);
     return r.valid;
   }
   const h = sha256(code.toLowerCase());

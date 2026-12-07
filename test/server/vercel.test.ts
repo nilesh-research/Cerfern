@@ -43,6 +43,8 @@ describe('platform defaults', () => {
     expect(withPlatformDefaults({ APP_SECRET: SECRET }).ACCESS_TOKEN_SECRET).toBe(d.ACCESS_TOKEN_SECRET);
     expect(withPlatformDefaults({ APP_SECRET: SECRET, IP_HASH_SALT: 'explicit' }).IP_HASH_SALT).toBe('explicit');
     expect(deriveSecret(SECRET, 'a').equals(deriveSecret(SECRET, 'b'))).toBe(false);
+    // PREVIOUS_APP_SECRETS relies on this: the field key is the 'field-encryption' derivation.
+    expect(deriveSecret(SECRET, 'field-encryption').toString('base64')).toBe(d.FIELD_ENCRYPTION_KEY);
     expect(withPlatformDefaults({ APP_SECRET: 'too-short' }).ACCESS_TOKEN_SECRET).toBeUndefined();
   });
 
@@ -244,6 +246,66 @@ describe.skipIf(!uri)('serverless runtime (MongoDB)', () => {
     expect(await contentModel('services').countDocuments()).toBe(COLLECTIONS.services?.length);
     delete g.__cerfernReady;
   }, 60_000);
+
+  it('two-factor sign-in survives an APP_SECRET change: clear message, recovery codes, and key rotation', async () => {
+    const { generate } = await import('otplib');
+    await UserModel.deleteMany({ email: 'twofa@example.test' });
+    await UserModel.create({
+      email: 'twofa@example.test',
+      name: 'Two Fa',
+      role: 'admin',
+      passwordHash: await hashPassword('two factor passphrase 2026'),
+    });
+    const signIn = async (totp?: string) => {
+      const a = request.agent(app);
+      const t = ((await a.get('/api/v1/auth/csrf')).body as { data: { token: string } }).data.token;
+      const r = await a
+        .post('/api/v1/auth/login')
+        .set('origin', ORIGIN)
+        .set('x-csrf-token', t)
+        .send({ email: 'twofa@example.test', password: 'two factor passphrase 2026', ...(totp ? { totp } : {}) });
+      return { a, r };
+    };
+    // Enrol with the current key.
+    const { a } = await signIn();
+    const tok = async () => ((await a.get('/api/v1/auth/csrf')).body as { data: { token: string } }).data.token;
+    let t = await tok();
+    const setup = await a.post('/api/v1/auth/2fa/setup').set('origin', ORIGIN).set('x-csrf-token', t).send({});
+    const secret = (setup.body as { data: { secret: string } }).data.secret;
+    t = await tok();
+    const enabled = await a
+      .post('/api/v1/auth/2fa/enable')
+      .set('origin', ORIGIN)
+      .set('x-csrf-token', t)
+      .send({ code: await generate({ secret }) });
+    const recovery = (enabled.body as { data: { recoveryCodes: string[] } }).data.recoveryCodes;
+    expect(recovery).toHaveLength(10);
+
+    // The site's key changes (new APP_SECRET / FIELD_ENCRYPTION_KEY).
+    const oldKey = process.env.FIELD_ENCRYPTION_KEY ?? '';
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
+    resetEnvCache();
+    try {
+      const changed = await signIn(await generate({ secret }));
+      expect(changed.r.status).toBe(401);
+      expect((changed.r.body as { error: { code: string } }).error.code).toBe('TOTP_KEY_CHANGED');
+      expect((await signIn(recovery[0])).r.status).toBe(200);
+
+      // Listing the previous key restores authenticator codes and re-encrypts the secret with the current key.
+      process.env.PREVIOUS_FIELD_ENCRYPTION_KEYS = oldKey;
+      resetEnvCache();
+      expect((await signIn(await generate({ secret }))).r.status).toBe(200);
+      delete process.env.PREVIOUS_FIELD_ENCRYPTION_KEYS;
+      resetEnvCache();
+      const stored = await UserModel.findOne({ email: 'twofa@example.test' }).select('+totpSecret').lean();
+      const { decryptFieldWithStatus } = await import('../../src/server/lib/crypto');
+      expect(decryptFieldWithStatus(stored?.totpSecret ?? '')).toEqual({ plain: secret, stale: false });
+    } finally {
+      process.env.FIELD_ENCRYPTION_KEY = oldKey;
+      delete process.env.PREVIOUS_FIELD_ENCRYPTION_KEYS;
+      resetEnvCache();
+    }
+  });
 
   it('claims the daily maintenance run once, even with many instances', async () => {
     const t0 = Date.now();

@@ -38,6 +38,12 @@ const schema = z
       .string({ error: 'Set APP_SECRET (32+ random characters) or FIELD_ENCRYPTION_KEY' })
       .refine((s) => Buffer.from(s, 'base64').length === 32, { error: 'FIELD_ENCRYPTION_KEY must be 32 bytes, base64 encoded' }),
     IP_HASH_SALT: secret('IP_HASH_SALT'),
+    /**
+     * Key rotation: earlier APP_SECRET values / FIELD_ENCRYPTION_KEY values (comma separated). Two-factor secrets written
+     * with them still work and are re-encrypted with the current key at the next sign-in.
+     */
+    PREVIOUS_APP_SECRETS: list,
+    PREVIOUS_FIELD_ENCRYPTION_KEYS: list,
     COOKIE_SECURE: bool.default(true),
     ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),

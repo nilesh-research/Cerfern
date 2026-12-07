@@ -45,6 +45,8 @@ async function main(): Promise<void> {
         disabled: false,
         failedLogins: 0,
         lockedUntil: null,
+        // Break-glass for a lost authenticator (or a changed APP_SECRET): `--disable-2fa` turns two-factor off.
+        ...(process.argv.includes('--disable-2fa') ? { totpEnabled: false, totpSecret: null, recoveryCodes: [] } : {}),
       },
       $inc: { tokenVersion: 1 },
     },
