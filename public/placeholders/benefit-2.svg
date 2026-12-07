@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-label="Placeholder image">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#fff3a3"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g)"/>
+<g transform="translate(400.0 236.0)"><rect x="-34" y="-26" width="68" height="52" rx="8" fill="none" stroke="#0a0a0a" stroke-width="5"/><circle cx="-12" cy="-6" r="7" fill="#0a0a0a"/><path d="M-30 20 L-6 -2 L8 10 L18 2 L30 16" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linejoin="round"/></g>
+<text x="400.0" y="296.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#0a0a0a">Benefit photo</text>
+<text x="400.0" y="323.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#4a4a4a">Placeholder - replace in Admin</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2028" height="1050" viewBox="0 0 2028 1050" role="img" aria-label="Placeholder image">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#fff3a3"/></linearGradient></defs>
+<rect width="2028" height="1050" fill="url(#g)"/>
+<g transform="translate(1014.0 511.0)"><rect x="-34" y="-26" width="68" height="52" rx="8" fill="none" stroke="#0a0a0a" stroke-width="5"/><circle cx="-12" cy="-6" r="7" fill="#0a0a0a"/><path d="M-30 20 L-6 -2 L8 10 L18 2 L30 16" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linejoin="round"/></g>
+<text x="1014.0" y="571.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="47" font-weight="700" fill="#0a0a0a">Hero image</text>
+<text x="1014.0" y="629.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="35" fill="#4a4a4a">Placeholder - replace in Admin</text>
+</svg>

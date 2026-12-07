@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "layoutV3": true,
+  "fileName": "Invoice",
+  "currency": {
+    "label": "LKR",
+    "word": "Rupees",
+    "minor": "Cents",
+    "decimals": 0,
+    "system": "international"
+  },
+  "theme": {
+    "accent": "#6C47FF",
+    "onAccent": "#FFFFFF",
+    "badge": "#F59E0B",
+    "heading": "#111827",
+    "body": "#374151",
+    "muted": "#6B7280",
+    "border": "#E5E7EB",
+    "fill": "#F8F9FB",
+    "radius": 10,
+    "font": "Inter",
+    "scale": 100
+  },
+  "sections": [
+    {
+      "id": "31rtufa",
+      "type": "header",
+      "visible": true,
+      "column": "full",
+      "title": "Invoice",
+      "badge": "Unpaid",
+      "subtitle": "[Your business address]",
+      "show": {
+        "title": true,
+        "badge": true,
+        "subtitle": true,
+        "meta": true,
+        "logo": true,
+        "brand": true,
+        "tagline": true,
+        "biz": true
+      },
+      "meta": [
+        {
+          "id": "aocevei",
+          "visible": true,
+          "label": "Invoice #",
+          "value": "INV-0001"
+        },
+        {
+          "id": "hvejc7g",
+          "visible": true,
+          "label": "Invoice Date",
+          "value": "November 6, 2026"
+        },
+        {
+          "id": "vtixz3q",
+          "visible": true,
+          "label": "Due Date",
+          "value": "November 20, 2026"
+        }
+      ],
+      "biz": [
+        {
+          "id": "xay12qd",
+          "visible": true,
+          "label": "BR No",
+          "value": "[Business registration no.]"
+        },
+        {
+          "id": "m26tqjb",
+          "visible": true,
+          "label": "",
+          "value": "[Business address]"
+        },
+        {
+          "id": "gwy7hwz",
+          "visible": true,
+          "label": "Phone",
+          "value": "[Phone number]"
+        },
+        {
+          "id": "k0wig5s",
+          "visible": true,
+          "label": "Email",
+          "value": "[Email address]"
+        }
+      ],
+      "logo": {
+        "mode": "initials",
+        "initials": "YB",
+        "image": null
+      },
+      "brand": "Your Business",
+      "tagline": "Tagline or registration number"
+    },
+    {
+      "id": "6uxxwbw",
+      "type": "parties",
+      "visible": true,
+      "column": "full",
+      "cards": [
+        {
+          "id": "3xtt6ie",
+          "visible": true,
+          "title": "Billed By",
+          "name": "Your Business",
+          "fill": false,
+          "lines": [
+            {
+              "id": "bfto0bq",
+              "visible": true,
+              "label": "",
+              "value": "[Address]"
+            },
+            {
+              "id": "kcu7pe3",
+              "visible": true,
+              "label": "Phone",
+              "value": "[Phone]"
+            },
+            {
+              "id": "2pgqreh",
+              "visible": true,
+              "label": "Email",
+              "value": "[Email]"
+            }
+          ]
+        },
+        {
+          "id": "d60ocza",
+          "visible": true,
+          "title": "Billed To",
+          "name": "Client Name",
+          "fill": false,
+          "lines": [
+            {
+              "id": "kd3fsb8",
+              "visible": true,
+              "label": "",
+              "value": "[Client address]"
+            },
+            {
+              "id": "zojthzz",
+              "visible": true,
+              "label": "Phone",
+              "value": "[Phone]"
+            },
+            {
+              "id": "fekao70",
+              "visible": true,
+              "label": "Email",
+              "value": "[Email]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k93hrbf",
+      "type": "items",
+      "visible": true,
+      "column": "full",
+      "descBelow": true,
+      "columns": [
+        {
+          "id": "3f7zi4a",
+          "visible": true,
+          "key": "index",
+          "label": "#"
+        },
+        {
+          "id": "dsjbhjy",
+          "visible": true,
+          "key": "item",
+          "label": "Item"
+        },
+        {
+          "id": "c95hids",
+          "visible": true,
+          "key": "desc",
+          "label": "Description"
+        },
+        {
+          "id": "j06lxzp",
+          "visible": true,
+          "key": "code",
+          "label": "HSN / Code"
+        },
+        {
+          "id": "spszex9",
+          "visible": true,
+          "key": "qty",
+          "label": "Qty"
+        },
+        {
+          "id": "j5vpsdi",
+          "visible": true,
+          "key": "rate",
+          "label": "Rate"
+        },
+        {
+          "id": "dd27r3y",
+          "visible": true,
+          "key": "amount",
+          "label": "Amount"
+        }
+      ],
+      "rows": [
+        {
+          "id": "pjlglxp",
+          "visible": true,
+          "name": "Website development",
+          "desc": "Design and build of a responsive website.",
+          "code": "",
+          "qty": "1",
+          "rate": "40000",
+          "amount": ""
+        },
+        {
+          "id": "6x3t06e",
+          "visible": true,
+          "name": "Hosting setup",
+          "desc": "Domain connection, SSL and deployment.",
+          "code": "",
+          "qty": "1",
+          "rate": "8000",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "id": "361f1u9",
+      "type": "card",
+      "visible": true,
+      "column": "left",
+      "title": "Bank Details",
+      "style": "kv",
+      "fill": true,
+      "valueFont": "",
+      "valueBold": true,
+      "kv": [
+        {
+          "id": "8o9s4ib",
+          "visible": true,
+          "label": "Bank Name",
+          "value": "[Bank name]"
+        },
+        {
+          "id": "id0bsh7",
+          "visible": true,
+          "label": "Account Holder",
+          "value": "[Account holder]"
+        },
+        {
+          "id": "v1k7fa7",
+          "visible": true,
+          "label": "Account Number",
+          "value": "[Account number]"
+        },
+        {
+          "id": "puhcwgf",
+          "visible": true,
+          "label": "Branch",
+          "value": "[Branch]"
+        }
+      ],
+      "bullets": [],
+      "text": "",
+      "note": "",
+      "noteVisible": false
+    },
+    {
+      "id": "zqkuwhi",
+      "type": "card",
+      "visible": true,
+      "column": "left",
+      "title": "Terms and Conditions",
+      "style": "bullets",
+      "fill": true,
+      "valueFont": "",
+      "valueBold": true,
+      "kv": [],
+      "bullets": [
+        {
+          "id": "bb0ypqi",
+          "visible": true,
+          "lead": "",
+          "text": "Please pay within 14 days of the invoice date."
+        },
+        {
+          "id": "2gzj2gl",
+          "visible": true,
+          "lead": "",
+          "text": "Please quote the invoice number when paying."
+        }
+      ],
+      "text": "",
+      "note": "",
+      "noteVisible": false
+    },
+    {
+      "id": "ycg4khc",
+      "type": "card",
+      "visible": true,
+      "column": "left",
+      "title": "Additional Notes",
+      "style": "text",
+      "fill": true,
+      "valueFont": "",
+      "valueBold": true,
+      "kv": [],
+      "bullets": [],
+      "text": "Thank you for your business.",
+      "note": "",
+      "noteVisible": false
+    },
+    {
+      "id": "ko273ey",
+      "type": "totals",
+      "visible": true,
+      "column": "right",
+      "card": true,
+      "subtotal": {
+        "visible": true,
+        "label": "Sub Total",
+        "mode": "auto",
+        "manual": 0
+      },
+      "discount": {
+        "visible": true,
+        "label": "Discount",
+        "type": "percent",
+        "value": 0
+      },
+      "tax": {
+        "visible": true,
+        "label": "Tax",
+        "percent": 0,
+        "zeroText": ""
+      },
+      "extras": [],
+      "total": {
+        "visible": true,
+        "label": "Total"
+      },
+      "words": {
+        "visible": true,
+        "label": "Invoice total in words"
+      }
+    },
+    {
+      "id": "7ageinv",
+      "type": "signatures",
+      "visible": true,
+      "column": "right",
+      "blocks": [
+        {
+          "id": "4x2kctr",
+          "visible": true,
+          "above": "For Your Business",
+          "below": "Authorised Signatory",
+          "image": null
+        }
+      ]
+    }
+  ]
+}

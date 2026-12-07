@@ -1,0 +1,12 @@
+reference/
+pnpm-lock.yaml
+**/.next/
+**/dist/
+**/coverage/
+src/lib/world-map-data.ts
+src/styles/admin.css
+**/playwright-report/
+**/test-results/
+**/.lighthouseci/
+**/.turbo/
+**/next-env.d.ts
