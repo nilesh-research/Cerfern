@@ -105,6 +105,11 @@ const schema = z
     ADMIN_PASSWORD: z.string().default(''),
     ADMIN_NAME: z.string().default('Administrator'),
     /**
+     * Break-glass account recovery (no shell on Vercel): with ADMIN_RESET=true the ADMIN_EMAIL account is created or
+     * reset to ADMIN_PASSWORD, unlocked and two-factor is turned off, once per email + password pair. Remove afterwards.
+     */
+    ADMIN_RESET: bool.default(false),
+    /**
      * Local container stack only (docker compose --profile app): run the production build over plain http on
      * localhost. Relaxes COOKIE_SECURE / https / Turnstile checks and is rejected for any non-localhost WEB_ORIGIN.
      */

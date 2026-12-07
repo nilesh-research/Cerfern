@@ -307,6 +307,55 @@ describe.skipIf(!uri)('serverless runtime (MongoDB)', () => {
     }
   });
 
+  it('ADMIN_RESET recovers a locked-out admin once: new password, 2FA off, sessions ended', async () => {
+    const { resetAdminFromEnv } = await import('../../src/server/setup');
+    await UserModel.deleteMany({ email: 'lost@example.test' });
+    await UserModel.create({
+      email: 'lost@example.test',
+      name: 'Lost Admin',
+      role: 'admin',
+      passwordHash: await hashPassword('forgotten passphrase 2026'),
+      totpEnabled: true,
+      totpSecret: 'v1.unreadable.secret.value',
+      recoveryCodes: [],
+      lockedUntil: new Date(Date.now() + 3_600_000),
+    });
+    Object.assign(process.env, {
+      ADMIN_RESET: 'true',
+      ADMIN_EMAIL: 'lost@example.test',
+      ADMIN_PASSWORD: 'recovered passphrase 2026',
+    });
+    resetEnvCache();
+    try {
+      expect(await resetAdminFromEnv()).toBe('reset');
+      const u = await UserModel.findOne({ email: 'lost@example.test' }).select('+totpSecret').lean();
+      expect(u).toMatchObject({
+        name: 'Lost Admin',
+        totpEnabled: false,
+        totpSecret: null,
+        lockedUntil: null,
+        mustChangePassword: true,
+      });
+      const a = request.agent(app);
+      const t = ((await a.get('/api/v1/auth/csrf')).body as { data: { token: string } }).data.token;
+      const login = await a
+        .post('/api/v1/auth/login')
+        .set('origin', ORIGIN)
+        .set('x-csrf-token', t)
+        .send({ email: 'lost@example.test', password: 'recovered passphrase 2026' });
+      expect(login.status).toBe(200);
+      // Once per email + password: a password chosen afterwards is not overwritten by the next cold start.
+      await UserModel.updateOne({ email: 'lost@example.test' }, { $set: { passwordHash: 'changed-later' } });
+      expect(await resetAdminFromEnv()).toBe('already-done');
+      expect((await UserModel.findOne({ email: 'lost@example.test' }).select('+passwordHash').lean())?.passwordHash).toBe(
+        'changed-later',
+      );
+    } finally {
+      for (const k of ['ADMIN_RESET', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) Reflect.deleteProperty(process.env, k);
+      resetEnvCache();
+    }
+  });
+
   it('claims the daily maintenance run once, even with many instances', async () => {
     const t0 = Date.now();
     expect(await maybeRunMaintenance(t0)).toBe(false); // creates the marker

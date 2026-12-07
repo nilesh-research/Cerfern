@@ -4,7 +4,9 @@ import { env } from './config/env';
 import { ensureDb } from './db/connect';
 import { MIGRATIONS, runMigrations } from './db/migrations';
 import { logger } from './lib/logger';
-import { UserModel } from './models/system';
+import { hmac } from './lib/crypto';
+import { SessionModel, UserModel } from './models/system';
+import { audit } from './modules/audit/audit.service';
 import { assertPasswordPolicy, hashPassword } from './modules/auth/passwords';
 import { seed } from './scripts/seed';
 
@@ -75,11 +77,67 @@ export async function bootstrapAdmin(): Promise<SetupResult['admin']> {
   return 'created';
 }
 
+const RESET_ID = 'admin-reset';
+
+/**
+ * ADMIN_RESET=true: create or reset the ADMIN_EMAIL admin with ADMIN_PASSWORD (forced change at sign-in), unlock it,
+ * turn two-factor off and sign out its sessions. Runs once per email + password pair (an HMAC marker is stored, never
+ * the password), so a later password change is not undone by the next cold start.
+ */
+export async function resetAdminFromEnv(): Promise<'reset' | 'already-done' | 'skipped'> {
+  const e = env();
+  if (!e.ADMIN_RESET || !e.ADMIN_EMAIL || !e.ADMIN_PASSWORD) return 'skipped';
+  const email = emailSchema.parse(e.ADMIN_EMAIL);
+  const marker = hmac(e.ACCESS_TOKEN_SECRET, `admin-reset:${email}:${e.ADMIN_PASSWORD}`);
+  const states = stateCollection();
+  if ((await states.findOne({ _id: RESET_ID }))?.version === marker) return 'already-done';
+  try {
+    await assertPasswordPolicy(e.ADMIN_PASSWORD, [email.split('@')[0] ?? '', e.ADMIN_NAME]);
+  } catch (err) {
+    logger.error({ reason: err instanceof Error ? err.message : String(err) }, 'ADMIN_PASSWORD rejected; admin not reset');
+    return 'skipped';
+  }
+  await UserModel.updateOne(
+    { email },
+    {
+      $set: {
+        role: 'admin',
+        passwordHash: await hashPassword(e.ADMIN_PASSWORD),
+        mustChangePassword: true,
+        disabled: false,
+        failedLogins: 0,
+        lockouts: 0,
+        lockedUntil: null,
+        totpEnabled: false,
+        totpSecret: null,
+        recoveryCodes: [],
+      },
+      $setOnInsert: { email, name: e.ADMIN_NAME },
+      $inc: { tokenVersion: 1 },
+    },
+    { upsert: true },
+  );
+  const user = await UserModel.findOne({ email }).select('_id').lean();
+  if (user) await SessionModel.updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  await states.updateOne({ _id: RESET_ID }, { $set: { version: marker, at: new Date() } }, { upsert: true });
+  await audit(null, {
+    action: 'auth.password_reset',
+    actorEmail: email,
+    target: 'users',
+    targetId: user ? String(user._id) : '',
+    meta: { via: 'ADMIN_RESET', twoFactor: 'disabled' },
+  });
+  logger.warn('ADMIN_RESET: admin account reset from environment; remove ADMIN_RESET and ADMIN_PASSWORD now');
+  return 'reset';
+}
+
 export async function runSetup(): Promise<SetupResult> {
   await ensureDb();
   const migrations = await runMigrations();
   await seed(false);
   const admin = await bootstrapAdmin();
+  const reset = await resetAdminFromEnv();
+  if (reset === 'reset') logger.info('admin reset from ADMIN_RESET');
   await stateCollection().updateOne({ _id: STATE_ID }, { $set: { version: SETUP_VERSION, at: new Date() } }, { upsert: true });
   return { migrations, seeded: true, admin };
 }
@@ -132,7 +190,10 @@ export function ensureReady(): Promise<void> {
     await ensureDb();
     const state = await stateCollection().findOne({ _id: STATE_ID });
     if (state?.version !== SETUP_VERSION) await runSetupOnce();
-    else if (env().ADMIN_EMAIL && env().ADMIN_PASSWORD) await bootstrapAdmin();
+    else if (env().ADMIN_EMAIL && env().ADMIN_PASSWORD) {
+      await bootstrapAdmin();
+      await resetAdminFromEnv();
+    }
   })().catch((err: unknown) => {
     shared.__cerfernReady = undefined;
     throw err;

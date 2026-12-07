@@ -87,7 +87,7 @@ Leads have no automatic expiry; review and delete stale leads periodically or ad
 | One derived key      | Set it explicitly (e.g. `IP_HASH_SALT`) to rotate just that key; explicit values always win over derived ones                                                                                                                                                                                                     |
 | `CRON_SECRET`        | Change in Vercel and redeploy                                                                                                                                                                                                                                                                                     |
 | Database / S3 / mail | Create new credentials, update the variables, redeploy, then revoke the old ones                                                                                                                                                                                                                                  |
-| Admin passwords      | _Forgot password_ on the sign-in page (needs email), or locally: `vercel env pull .env.local` then `pnpm admin:create -- --reset` (forces a change at sign-in)                                                                                                                                                    |
+| Admin passwords      | _Forgot password_ on the sign-in page (needs email), or `ADMIN_RESET=true` + `ADMIN_EMAIL` + `ADMIN_PASSWORD` in Vercel and redeploy (also turns 2FA off; see DEPLOY-VERCEL), or locally `pnpm admin:create -- --reset [--disable-2fa]`                                                                           |
 
 ## Monitoring
 
