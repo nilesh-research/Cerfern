@@ -143,6 +143,12 @@ const schema = z
 
 export type Env = z.infer<typeof schema>;
 
+/** Every configuration problem as `{ setting, message }` (no values), for the setup-status page. */
+export function envIssues(source: Record<string, string | undefined> = process.env): { setting: string; message: string }[] {
+  const result = schema.safeParse(withPlatformDefaults(source));
+  return result.success ? [] : result.error.issues.map((i) => ({ setting: i.path.join('.') || 'config', message: i.message }));
+}
+
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = schema.safeParse(withPlatformDefaults(source));
   if (!result.success) {

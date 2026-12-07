@@ -49,22 +49,28 @@ export async function bootstrapAdmin(): Promise<SetupResult['admin']> {
     );
     return 'skipped';
   }
-  await UserModel.updateOne(
-    { email },
-    {
-      $setOnInsert: {
-        email,
-        name: e.ADMIN_NAME,
-        role: 'admin',
-        passwordHash: await hashPassword(e.ADMIN_PASSWORD),
-        mustChangePassword: true,
-        disabled: false,
-        failedLogins: 0,
-        lockedUntil: null,
+  try {
+    await UserModel.updateOne(
+      { email },
+      {
+        $setOnInsert: {
+          email,
+          name: e.ADMIN_NAME,
+          role: 'admin',
+          passwordHash: await hashPassword(e.ADMIN_PASSWORD),
+          mustChangePassword: true,
+          disabled: false,
+          failedLogins: 0,
+          lockedUntil: null,
+        },
       },
-    },
-    { upsert: true },
-  );
+      { upsert: true },
+    );
+  } catch (err) {
+    // Another instance created it at the same moment.
+    if ((err as { code?: number }).code === 11000) return 'exists';
+    throw err;
+  }
   logger.info('first admin account created from ADMIN_EMAIL; change the password at first sign-in');
   return 'created';
 }
@@ -78,24 +84,58 @@ export async function runSetup(): Promise<SetupResult> {
   return { migrations, seeded: true, admin };
 }
 
-let ready: Promise<void> | undefined;
+const LOCK_ID = 'setup-lock';
+const LOCK_MS = 120_000;
+
+/**
+ * Run setup in exactly one place at a time, even when several serverless instances start together on a fresh
+ * database (otherwise each would seed the empty collections). Others wait for the winner to finish.
+ */
+async function runSetupOnce(): Promise<void> {
+  const states = stateCollection();
+  const now = Date.now();
+  let acquired = true;
+  try {
+    await states.updateOne(
+      { _id: LOCK_ID, $or: [{ at: { $lt: new Date(now) } }, { at: { $exists: false } }] },
+      { $set: { version: 'lock', at: new Date(now + LOCK_MS) } },
+      { upsert: true },
+    );
+  } catch (err) {
+    if ((err as { code?: number }).code !== 11000) throw err;
+    acquired = false; // another instance holds the lock
+  }
+  if (!acquired) {
+    for (let waited = 0; waited < LOCK_MS; waited += 1000) {
+      await new Promise((r) => setTimeout(r, 1000));
+      if ((await states.findOne({ _id: STATE_ID }))?.version === SETUP_VERSION) return;
+    }
+    throw new Error('Timed out waiting for database setup on another instance');
+  }
+  try {
+    const r = await runSetup();
+    logger.info(r, 'setup completed at runtime');
+  } finally {
+    await states.updateOne({ _id: LOCK_ID }, { $set: { at: new Date(0) } });
+  }
+}
+
+/** Shared across bundles in one process, like the connection (see db/connect.ts). */
+const shared = globalThis as typeof globalThis & { __cerfernReady?: Promise<void> };
+
 /**
  * Connect and make sure setup has run for this code version. Costs one small read per server instance once the
  * database is set up; the first admin is still created later if ADMIN_EMAIL / ADMIN_PASSWORD are added afterwards.
  */
 export function ensureReady(): Promise<void> {
-  ready ??= (async () => {
+  shared.__cerfernReady ??= (async () => {
     await ensureDb();
     const state = await stateCollection().findOne({ _id: STATE_ID });
-    if (state?.version !== SETUP_VERSION) {
-      const r = await runSetup();
-      logger.info(r, 'setup completed at runtime');
-    } else if (env().ADMIN_EMAIL && env().ADMIN_PASSWORD) {
-      await bootstrapAdmin();
-    }
+    if (state?.version !== SETUP_VERSION) await runSetupOnce();
+    else if (env().ADMIN_EMAIL && env().ADMIN_PASSWORD) await bootstrapAdmin();
   })().catch((err: unknown) => {
-    ready = undefined;
+    shared.__cerfernReady = undefined;
     throw err;
   });
-  return ready;
+  return shared.__cerfernReady;
 }

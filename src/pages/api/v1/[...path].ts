@@ -70,7 +70,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       rawRes.setHeader('cache-control', 'no-store');
       rawRes.setHeader('retry-after', '10');
       rawRes.end(
-        JSON.stringify({ error: { code: 'UNAVAILABLE', message: 'The service is starting up. Please try again shortly.' } }),
+        JSON.stringify({
+          error: {
+            code: 'UNAVAILABLE',
+            message: 'The site cannot reach its database or is missing settings. Open /api/setup-status for details.',
+          },
+        }),
       );
       return;
     }

@@ -93,6 +93,9 @@ vercel deploy --prod
 
 ## Troubleshooting
 
+When the site can't start, its error page lists what is wrong (missing settings, or why the database refused the
+connection) and how to fix it. The same check is at `https://<your-site>/api/setup-status`.
+
 | Symptom                                      | Fix                                                                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Every API call returns 503 "starting up"     | Vercel → _Logs_: an `Invalid environment configuration` list, or Atlas refusing the connection (Network Access, password) |

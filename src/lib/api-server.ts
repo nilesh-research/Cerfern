@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { AppError } from '@/server/lib/errors';
+import { logger } from '@/server/lib/logger';
 import { jobBySlug, pageBundle, siteInfo, sitemapData } from '@/server/modules/public/public.service';
 import { ensureReady } from '@/server/setup';
 import type { Bundles, Job, SiteInfo } from './types';
@@ -38,6 +39,7 @@ async function read<T>(key: string, tags: string[], load: () => Promise<unknown>
     return (await cached()) as T | null;
   } catch (err) {
     await deferIfBuilding();
+    logger.error({ err, key }, 'content read failed (see /api/setup-status)');
     throw new ApiUnavailableError(err instanceof Error ? err.message : 'Content unavailable');
   }
 }

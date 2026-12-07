@@ -223,6 +223,28 @@ describe.skipIf(!uri)('serverless runtime (MongoDB)', () => {
     expect((await send('https://evil.example')).status).toBe(403);
   });
 
+  it('waits for an in-flight connection instead of resolving while still connecting', async () => {
+    await disconnectDb();
+    const results = await Promise.all([connectDb(uri), connectDb(uri)]);
+    expect(results).toHaveLength(2);
+    expect(mongoose.connection.readyState).toBe(mongoose.ConnectionStates.connected);
+    expect(mongoose.connection.db).toBeDefined();
+  });
+
+  it('runs first-time setup once when several instances start together on an empty database', async () => {
+    const { ensureReady } = await import('../../src/server/setup');
+    const { COLLECTIONS } = await import('../../src/server/scripts/seed-data');
+    await mongoose.connection.db?.dropDatabase();
+    const g = globalThis as { __cerfernReady?: Promise<void> };
+    delete g.__cerfernReady;
+    const first = ensureReady();
+    delete g.__cerfernReady; // a second instance with its own memo
+    const second = ensureReady();
+    await Promise.all([first, second]);
+    expect(await contentModel('services').countDocuments()).toBe(COLLECTIONS.services?.length);
+    delete g.__cerfernReady;
+  }, 60_000);
+
   it('claims the daily maintenance run once, even with many instances', async () => {
     const t0 = Date.now();
     expect(await maybeRunMaintenance(t0)).toBe(false); // creates the marker
@@ -232,5 +254,28 @@ describe.skipIf(!uri)('serverless runtime (MongoDB)', () => {
     expect(await maybeRunMaintenance(t0 + 30 * 60_000)).toBe(false); // same instance checks at most hourly
     expect(await maybeRunMaintenance(t0 + 2 * 3_600_000)).toBe(true);
     expect(await maybeRunMaintenance(t0 + 4 * 3_600_000)).toBe(false); // already done today
+  });
+});
+
+describe('setup diagnostics', () => {
+  it('turns MongoDB driver errors into actionable advice without echoing secrets', async () => {
+    const { explainDbError } = await import('../../src/server/diagnostics');
+    const named = (name: string, message: string) => Object.assign(new Error(message), { name });
+    expect(explainDbError(named('MongoServerError', 'bad auth : authentication failed')).problem).toMatch(/username or password/);
+    expect(explainDbError(named('Error', 'querySrv ENOTFOUND _mongodb._tcp.cluster0.nope.mongodb.net')).problem).toMatch(
+      /could not be found/,
+    );
+    expect(explainDbError(named('MongoServerSelectionError', 'Server selection timed out after 10000 ms')).fix).toMatch(
+      /Network Access/,
+    );
+    expect(explainDbError(named('MongoParseError', 'Password contains unescaped characters')).problem).toMatch(/not a valid/);
+    const generic = explainDbError(named('WeirdError', 'mongodb+srv://user:secret@host'));
+    expect(JSON.stringify(generic)).not.toContain('secret');
+  });
+  it('lists missing settings by name', async () => {
+    const { envIssues } = await import('../../src/server/config/env');
+    const settings = envIssues({ NODE_ENV: 'production', VERCEL: '1', VERCEL_URL: 'a.vercel.app' }).map((i) => i.setting);
+    expect(settings).toEqual(expect.arrayContaining(['MONGODB_URI', 'ACCESS_TOKEN_SECRET']));
+    expect(envIssues({ ...process.env })).toEqual([]);
   });
 });

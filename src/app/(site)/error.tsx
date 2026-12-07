@@ -1,5 +1,7 @@
 'use client';
 
+import { SetupNotice } from '@/components/SetupNotice';
+
 export default function SiteError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <section className="cz-phero" style={{ minHeight: '60vh' }}>
@@ -16,6 +18,7 @@ export default function SiteError({ reset }: { error: Error & { digest?: string 
         >
           Try again
         </button>
+        <SetupNotice />
       </div>
     </section>
   );
